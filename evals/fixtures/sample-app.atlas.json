@@ -1,0 +1,578 @@
+{
+  "meta": {
+    "title": "Northstar Notes — System Atlas",
+    "subtitle": "Example Glassbox System Atlas for a local-first collaborative notes app with end-to-end encrypted cloud sync. Click any card to trace upstream inputs and downstream calls.",
+    "footnote": "Sample open-source fixture bundled with Glassbox (github.com/hanielcal/glassbox). Demonstrates built, partial, and planned components across local and cloud trust boundaries.",
+    "statusLabels": {
+      "built": "Built & working",
+      "wip": "Partial / in progress",
+      "planned": "Planned"
+    }
+  },
+  "intro": {
+    "eyebrow": "System Overview",
+    "heading": "Three ideas behind Northstar Notes",
+    "ideas": [
+      {
+        "lead": "1. Every edit lands locally first in <5 ms.",
+        "body": "Notes write straight to an on-device SQLite CRDT log so typing never waits on a network round-trip."
+      },
+      {
+        "lead": "2. The server relays ciphertext, never plaintext.",
+        "body": "The client encrypts deltas with your device key before sync, so the cloud database cannot read your notes."
+      },
+      {
+        "lead": "3. Sync merges conflicts automatically.",
+        "body": "CRDT state deltas merge deterministically across laptops and phones when you come back online."
+      }
+    ]
+  },
+  "families": [
+    { "id": "client", "label": "Client Surfaces", "tint": "neutral" },
+    { "id": "local", "label": "Local Engine", "tint": "blue" },
+    { "id": "state", "label": "State & Storage", "tint": "green" },
+    { "id": "sync", "label": "Sync & Workers", "tint": "amber" },
+    { "id": "security", "label": "Security & Auth", "tint": "rose" },
+    { "id": "external", "label": "External Services", "tint": "external" }
+  ],
+  "lensNotes": {
+    "trust": {
+      "local": "Runs directly on the user's device with plaintext access only inside the local process.",
+      "gate": "Encryption, authentication, rate-limit, and signature checkpoints guarding every boundary crossing.",
+      "ext": "Third-party infrastructure outside our code boundary (object storage CDN, OAuth identity, transactional email)."
+    },
+    "stocks": {
+      "summary": "• Local SQLite + CRDT Log (instant on-device Source of Truth).\n• Encrypted Sync Postgres (durable cloud relay & device checkpoints).\n• Blob Object Storage (encrypted image/PDF attachments)."
+    }
+  },
+  "zones": [
+    {
+      "id": "device",
+      "title": "On-Device Trust Boundary · User Laptop / Phone",
+      "sub": "Plaintext exists only inside this perimeter — encrypted before leaving the device",
+      "external": false,
+      "bands": [
+        {
+          "num": "01",
+          "title": "Surfaces",
+          "sub": "Where you write & search",
+          "cols": 3,
+          "nodes": ["editor_ui", "cmd_search", "settings_sync"]
+        },
+        {
+          "num": "02",
+          "title": "Local Engine",
+          "sub": "CRDT merge, crypto & queue",
+          "cols": 3,
+          "nodes": ["crdt_engine", "e2ee_crypto", "outbox_queue"]
+        },
+        {
+          "num": "03",
+          "title": "On-Device State",
+          "sub": "Instant local persistence",
+          "cols": 2,
+          "nodes": ["local_sqlite", "local_fts"]
+        }
+      ]
+    },
+    {
+      "id": "cloud",
+      "barrierLabel": "Trust Boundary · Encrypted Deltas Cross Over HTTPS / WSS",
+      "title": "Cloud Sync Perimeter · Northstar Backend",
+      "sub": "Sees only authenticated ciphertext payloads and sync cursors",
+      "external": false,
+      "bands": [
+        {
+          "num": "04",
+          "title": "Edge & Sync Relay",
+          "sub": "Auth, rate limits & fanout",
+          "cols": 3,
+          "nodes": ["api_gateway", "sync_relay", "attachment_signer"]
+        },
+        {
+          "num": "05",
+          "title": "Cloud Persistence",
+          "sub": "Ciphertext log & background jobs",
+          "cols": 3,
+          "nodes": ["cloud_pg", "compaction_worker", "audit_metrics"]
+        }
+      ]
+    },
+    {
+      "id": "third_party",
+      "barrierLabel": "Trust Boundary · Third-Party Vendors",
+      "title": "External Services · Outside Northstar",
+      "sub": "Managed infrastructure and external APIs",
+      "external": true,
+      "bands": [
+        {
+          "num": "06",
+          "title": "External World",
+          "sub": "Storage, identity & mail",
+          "cols": 3,
+          "nodes": ["s3_blobs", "oidc_provider", "email_api"]
+        }
+      ]
+    }
+  ],
+  "nodes": {
+    "editor_ui": {
+      "name": "Markdown Editor",
+      "tag": "Distraction-free writing surface with live conflict-free edits",
+      "fam": "client",
+      "role": "Surface",
+      "hub": true,
+      "status": "built",
+      "tb": "local",
+      "sf": "flow",
+      "what": [
+        "Renders documents at 60 fps directly from in-memory CRDT state so keystrokes never stutter.",
+        "Emits fine-grained text operations instead of overwriting full files on every save."
+      ],
+      "why": "Writing feels instantaneous whether you are on fast fiber or on an airplane.",
+      "pattern": "Local-First Reactive Document Shell",
+      "tradeoff": "Chose incremental CRDT operations over whole-file saves to enable seamless multi-device merging at the cost of a slightly more complex document model.",
+      "failure": "If the UI crashes mid-sentence, every committed keystroke is already persisted in Local SQLite.",
+      "tech": "apps/desktop/src/editor/EditorView.tsx"
+    },
+    "cmd_search": {
+      "name": "⌘K Instant Search",
+      "tag": "Sub-10 ms full-text search across every local note",
+      "fam": "client",
+      "role": "Surface",
+      "hub": false,
+      "status": "built",
+      "tb": "local",
+      "sf": "flow",
+      "what": [
+        "Queries the local FTS5 index directly on the device as you type — zero network calls.",
+        "Works identically offline because plaintext never lives on the server."
+      ],
+      "why": "Finding an old note takes milliseconds and preserves end-to-end privacy.",
+      "pattern": "Zero-Network Local Command Palette",
+      "tradeoff": "Chose client-side FTS5 over server search so the backend never needs decryption keys.",
+      "failure": "If the FTS index lags behind edits, falls back to direct SQLite LIKE scan while rebuilding.",
+      "tech": "apps/desktop/src/search/CommandPalette.tsx"
+    },
+    "settings_sync": {
+      "name": "Devices & Recovery UI",
+      "tag": "Manage paired devices, recovery phrase & sync status",
+      "fam": "client",
+      "role": "Control UI",
+      "hub": false,
+      "status": "wip",
+      "tb": "gate",
+      "sf": "flow",
+      "what": [
+        "Displays paired devices, last sync cursor, and lets you export your 24-word encryption recovery key.",
+        "Lets you revoke a lost laptop so future sync tokens are rejected."
+      ],
+      "why": "End-to-end encryption is only safe when key recovery and device revocation are crystal clear.",
+      "pattern": "User-Managed Key & Device Lifecycle Surface",
+      "tradeoff": "Requires the user to save a recovery key in exchange for zero-knowledge server privacy.",
+      "failure": "Revoking a device fails closed at API Gateway on the next token check.",
+      "tech": "apps/desktop/src/settings/DevicesPanel.tsx"
+    },
+    "crdt_engine": {
+      "name": "CRDT Merge Engine",
+      "tag": "Deterministic multi-device conflict resolution",
+      "fam": "local",
+      "role": "Orchestrator",
+      "hub": true,
+      "status": "built",
+      "tb": "local",
+      "sf": "flow",
+      "what": [
+        "Converts local keystrokes and remote deltas into conflict-free state transitions.",
+        "Guarantees two devices editing the same paragraph offline converge to the exact same text."
+      ],
+      "why": "Eliminates 'Conflicted Copy (2)' files forever.",
+      "pattern": "Operation-Based CRDT State Machine",
+      "tradeoff": "Chose CRDTs over last-write-wins timestamps to prevent silent data loss, accepting ~15% metadata overhead in history logs.",
+      "failure": "Malformed remote deltas fail schema check and are quarantined without corrupting local state.",
+      "tech": "packages/core/src/crdt/document.ts"
+    },
+    "e2ee_crypto": {
+      "name": "E2EE Crypto Layer",
+      "tag": "Encrypts every delta & attachment with device keys",
+      "fam": "security",
+      "role": "Crypto Gate",
+      "hub": true,
+      "status": "built",
+      "tb": "gate",
+      "sf": "flow",
+      "what": [
+        "Wraps every outbound CRDT delta and attachment in authenticated encryption (AES-256-GCM) before touching the network.",
+        "Stores master key material strictly in OS Keychain / Secure Enclave."
+      ],
+      "why": "Even a full cloud database breach exposes only unreadable ciphertext.",
+      "pattern": "Client-Side Envelope Encryption (Zero-Knowledge Egress)",
+      "tradeoff": "Chose client-side encryption over server-side encryption-at-rest, giving up server-side search and password-reset key recovery.",
+      "failure": "Tampered ciphertext fails GCM authentication tag verification and is rejected before hitting the CRDT engine.",
+      "tech": "packages/crypto/src/envelope.ts"
+    },
+    "outbox_queue": {
+      "name": "Sync Outbox Queue",
+      "tag": "Durable offline queue with exponential backoff",
+      "fam": "sync",
+      "role": "Buffer Stock",
+      "hub": false,
+      "status": "built",
+      "tb": "local",
+      "sf": "stock",
+      "what": [
+        "Buffers encrypted deltas locally whenever the device is offline or the relay is temporarily unreachable.",
+        "Batches rapid edits and retries with jittered exponential backoff once connectivity returns."
+      ],
+      "why": "You can work offline for days and sync smoothly without hammering the server on reconnect.",
+      "pattern": "Persistent Transactional Outbox with Backoff",
+      "tradeoff": "Chose a persistent disk outbox over in-memory retries so closing the laptop offline never loses unsynced deltas.",
+      "failure": "After repeated 5xx responses, backs off to 60s intervals and surfaces a calm 'Offline' indicator.",
+      "tech": "packages/sync-client/src/outbox.ts"
+    },
+    "local_sqlite": {
+      "name": "Local SQLite Store",
+      "tag": "Primary on-device database for notes & CRDT logs",
+      "fam": "state",
+      "role": "Primary Stock (SOT)",
+      "hub": true,
+      "status": "built",
+      "tb": "local",
+      "sf": "stock",
+      "what": [
+        "Stores materialized documents, CRDT operation logs, and sync cursors in WAL mode on local disk.",
+        "Serves instant reads and durable atomic writes independent of network availability."
+      ],
+      "why": "Your laptop always holds a complete, fast, crash-safe copy of your knowledge.",
+      "pattern": "Local-First Embedded Relational Store (WAL Mode)",
+      "tradeoff": "Chose embedded SQLite over IndexedDB/cloud-only storage for predictable <5 ms queries and atomic crash safety.",
+      "failure": "WAL journaling protects against mid-write power cuts; full state can also be rehydrated from Cloud Postgres.",
+      "tech": "packages/storage/src/sqlite.ts"
+    },
+    "local_fts": {
+      "name": "Local FTS5 Index",
+      "tag": "Rebuildable full-text word index inside SQLite",
+      "fam": "state",
+      "role": "Derived Stock",
+      "hub": false,
+      "status": "built",
+      "tb": "local",
+      "sf": "stock",
+      "what": [
+        "Maintains BM25-ranked word tokens for every decrypted note locally.",
+        "Updates incrementally after each local or merged remote edit."
+      ],
+      "why": "Powers sub-10 ms search without ever sending plaintext to the cloud.",
+      "pattern": "Rebuildable Derived Read Projection (FTS5)",
+      "tradeoff": "Chose SQLite FTS5 over an external search daemon to keep memory footprint tiny on laptops.",
+      "failure": "If corrupted, drops and rebuilds cleanly from Local SQLite notes in seconds.",
+      "tech": "packages/storage/src/fts.ts"
+    },
+    "api_gateway": {
+      "name": "API Gateway & Rate Limiter",
+      "tag": "Verifies JWTs, device revocations & traffic caps",
+      "fam": "security",
+      "role": "Edge Policy Gate",
+      "hub": true,
+      "status": "built",
+      "tb": "gate",
+      "sf": "flow",
+      "what": [
+        "Terminates TLS, validates short-lived access tokens, checks device revocation lists, and enforces per-user token-bucket rate limits.",
+        "Rejects oversized or unauthenticated payloads before they reach sync workers."
+      ],
+      "why": "Protects backend stability and immediately cuts off revoked devices.",
+      "pattern": "Single Ingress Policy Enforcement Point (PEP)",
+      "tradeoff": "Chose centralized edge auth + rate limiting over per-service checks to prevent inconsistent policy drift.",
+      "failure": "Returns HTTP 429 with Retry-After headers during bursts so clients back off smoothly.",
+      "tech": "services/api/src/middleware/auth.ts"
+    },
+    "sync_relay": {
+      "name": "WebSocket Sync Relay",
+      "tag": "Orders encrypted deltas and pushes live updates to devices",
+      "fam": "sync",
+      "role": "Sync Orchestrator",
+      "hub": true,
+      "status": "built",
+      "tb": "gate",
+      "sf": "flow",
+      "what": [
+        "Assigns monotonic server sequence numbers to incoming encrypted deltas and persists them to Cloud Postgres.",
+        "Broadcasts live ciphertext updates over WebSockets to a user's other connected devices."
+      ],
+      "why": "Keeps your phone and laptop in sync within ~100 ms without ever decrypting content.",
+      "pattern": "Monotonic Cursor Sync Relay (Push + Pull Catch-Up)",
+      "tradeoff": "Chose a simple monotonic cursor log over peer-to-peer WebRTC so devices sync reliably even when never online simultaneously.",
+      "failure": "If WebSockets drop, clients automatically catch up via HTTP cursor polling on reconnect.",
+      "tech": "services/sync/src/relay.ts"
+    },
+    "attachment_signer": {
+      "name": "Attachment URL Signer",
+      "tag": "Issues short-lived pre-signed URLs for encrypted blobs",
+      "fam": "security",
+      "role": "Storage Gate",
+      "hub": false,
+      "status": "built",
+      "tb": "gate",
+      "sf": "flow",
+      "what": [
+        "Checks user storage quota and issues 5-minute pre-signed upload/download URLs for S3.",
+        "Keeps heavy binary traffic off the sync servers."
+      ],
+      "why": "Large PDFs and images upload fast without choking lightweight text sync.",
+      "pattern": "Pre-Signed Direct-to-Object-Storage Delegation",
+      "tradeoff": "Chose direct pre-signed S3 uploads over proxying binaries through the API to cut bandwidth costs and server memory spikes.",
+      "failure": "Expired URLs simply trigger a fresh sign request on retry; quota exhaustion returns HTTP 413.",
+      "tech": "services/api/src/routes/attachments.ts"
+    },
+    "cloud_pg": {
+      "name": "Cloud PostgreSQL",
+      "tag": "Durable ciphertext delta log, accounts & device registry",
+      "fam": "state",
+      "role": "Cloud Stock",
+      "hub": true,
+      "status": "built",
+      "tb": "local",
+      "sf": "stock",
+      "what": [
+        "Stores user accounts, active device tokens, and ordered encrypted CRDT delta frames.",
+        "Provides point-in-time recovery and synchronous replica failover."
+      ],
+      "why": "Ensures a brand-new laptop can restore your entire encrypted workspace cleanly.",
+      "pattern": "Append-Only Ciphertext Event Store",
+      "tradeoff": "Chose single managed PostgreSQL over distributed NoSQL for strict monotonic sequence ordering and simpler operations.",
+      "failure": "If unavailable, clients keep working offline via Local SQLite + Outbox Queue and resync automatically upon recovery.",
+      "tech": "services/db/migrations/001_sync_log.sql"
+    },
+    "compaction_worker": {
+      "name": "Delta Compaction Worker",
+      "tag": "Prunes old snapshots & orphan blobs nightly",
+      "fam": "sync",
+      "role": "Background Loop",
+      "hub": false,
+      "status": "wip",
+      "tb": "local",
+      "sf": "flow",
+      "what": [
+        "Periodically merges superseded ciphertext snapshots and garbage-collects deleted attachments from S3.",
+        "Keeps new-device initial sync fast and storage bills bounded."
+      ],
+      "why": "Without compaction, years of keystroke deltas would bloat cloud storage and slow down first-time logins.",
+      "pattern": "Asynchronous Log Compaction & Tombstone GC",
+      "tradeoff": "Chose scheduled async compaction over inline deletion to keep live sync writes fast and lock-free.",
+      "failure": "Idempotent job resumes cleanly on next cron tick if interrupted; never deletes deltas newer than active device cursors.",
+      "tech": "services/workers/src/compaction.ts"
+    },
+    "audit_metrics": {
+      "name": "Usage & Quota Ledger",
+      "tag": "Tracks storage quotas, sync latency & error budgets",
+      "fam": "state",
+      "role": "Operational Stock",
+      "hub": false,
+      "status": "planned",
+      "tb": "local",
+      "sf": "stock",
+      "what": [
+        "Aggregates per-account blob storage usage, delta counts, and p95 sync latency metrics without logging note content.",
+        "Feeds quota alerts and operational dashboards."
+      ],
+      "why": "Prevents runaway storage bills and spots sync slowdowns before users feel them.",
+      "pattern": "Privacy-Preserving Operational Telemetry Store",
+      "tradeoff": "Tracks aggregate byte/count telemetry only, refusing to log document IDs or titles for zero-knowledge hygiene.",
+      "failure": "Non-blocking async emission; telemetry outage never blocks user sync.",
+      "tech": "Planned in services/metrics/ (OpenTelemetry + Postgres rollups)."
+    },
+    "s3_blobs": {
+      "name": "Object Storage (S3 / R2)",
+      "tag": "Encrypted image & PDF attachment store",
+      "fam": "external",
+      "role": "External Stock",
+      "hub": false,
+      "status": "built",
+      "tb": "ext",
+      "sf": "stock",
+      "what": [
+        "Stores client-encrypted binary attachments addressed by content hash.",
+        "Served directly to clients via short-lived pre-signed URLs."
+      ],
+      "why": "Cheap, durable binary storage with zero egress bottleneck through the API.",
+      "pattern": "Content-Addressed Encrypted Blob Store",
+      "tradeoff": "Chose external object storage over Postgres BYTEA columns to keep database backups fast and small.",
+      "failure": "If unreachable, text notes remain 100% readable while uncached attachments show an offline placeholder.",
+      "tech": "Cloudflare R2 / AWS S3 bucket (SSE + client AES-GCM)."
+    },
+    "oidc_provider": {
+      "name": "Identity Provider (OIDC)",
+      "tag": "Sign-in & passkey authentication",
+      "fam": "external",
+      "role": "External Auth",
+      "hub": false,
+      "status": "built",
+      "tb": "ext",
+      "sf": "flow",
+      "what": [
+        "Handles email/passkey sign-in and issues signed OIDC identity tokens.",
+        "Never receives or stores the user's note encryption keys."
+      ],
+      "why": "Offloads password/passkey security complexity while keeping note encryption completely separate.",
+      "pattern": "Decoupled Authentication vs. Encryption Key Custody",
+      "tradeoff": "Chose managed OIDC over rolling custom password auth to reduce security surface while preserving independent E2EE keys.",
+      "failure": "Existing signed-in devices keep working offline with cached local notes; new logins pause until OIDC recovers.",
+      "tech": "OIDC / Passkey integration in services/api/src/auth/oidc.ts"
+    },
+    "email_api": {
+      "name": "Transactional Email",
+      "tag": "New-device login alerts & recovery reminders",
+      "fam": "external",
+      "role": "External API",
+      "hub": false,
+      "status": "planned",
+      "tb": "ext",
+      "sf": "flow",
+      "what": [
+        "Sends security notices when a new device pairs or a quota threshold is reached."
+      ],
+      "why": "Gives users immediate visibility if an unrecognized device attempts to sign in.",
+      "pattern": "Out-of-Band Security Notification Channel",
+      "tradeoff": "Non-critical async dispatch ensures email provider outages never block login or sync.",
+      "failure": "Queued retries with dead-letter alert; zero impact on core note editing.",
+      "tech": "Planned in services/workers/src/notifications.ts"
+    }
+  },
+  "edges": [
+    ["editor_ui", "crdt_engine", "Sends incremental text edits", "In-proc"],
+    ["cmd_search", "local_fts", "Runs instant local BM25 queries", "SQLite <10ms"],
+    ["settings_sync", "e2ee_crypto", "Exports recovery key & manages device key", "Keychain"],
+    ["settings_sync", "api_gateway", "Revokes lost devices", "HTTPS"],
+    ["crdt_engine", "local_sqlite", "Commits durable local ops", "SQLite WAL"],
+    ["crdt_engine", "local_fts", "Updates local search index", "SQLite FTS5"],
+    ["crdt_engine", "e2ee_crypto", "Hands outbound deltas for encryption", "In-proc"],
+    ["e2ee_crypto", "outbox_queue", "Queues encrypted delta frames", "Ciphertext"],
+    ["e2ee_crypto", "s3_blobs", "Uploads encrypted attachments directly", "Pre-signed PUT"],
+    ["outbox_queue", "api_gateway", "Flushes queued ciphertext deltas", "HTTPS / WSS"],
+    ["api_gateway", "oidc_provider", "Validates login & JWKS signatures", "OIDC JWT"],
+    ["api_gateway", "sync_relay", "Forwards authenticated sync traffic", "Internal RPC"],
+    ["api_gateway", "attachment_signer", "Authorizes blob URL requests", "Internal RPC"],
+    ["sync_relay", "cloud_pg", "Appends ordered encrypted deltas", "SQL TX"],
+    ["sync_relay", "e2ee_crypto", "Pushes remote ciphertext to decrypt", "WSS Push"],
+    ["attachment_signer", "audit_metrics", "Checks account storage quota", "SQL query"],
+    ["attachment_signer", "s3_blobs", "Generates 5-min pre-signed URLs", "AWS SigV4"],
+    ["compaction_worker", "cloud_pg", "Compacts old ciphertext snapshots", "Batch SQL"],
+    ["compaction_worker", "s3_blobs", "Deletes orphaned encrypted blobs", "S3 Delete"],
+    ["sync_relay", "audit_metrics", "Records latency & byte counts", "Async metric"],
+    ["api_gateway", "email_api", "Sends new-device pairing security alert", "HTTPS"]
+  ],
+  "pillars": [
+    {
+      "title": "Local-first speed (<5 ms)",
+      "nodes": ["editor_ui", "cmd_search", "crdt_engine", "local_sqlite", "local_fts"],
+      "blurb": "Every keystroke and search runs directly against embedded local SQLite so the app never waits on a server."
+    },
+    {
+      "title": "Zero-knowledge privacy",
+      "nodes": ["e2ee_crypto", "settings_sync", "local_fts", "sync_relay", "cloud_pg", "s3_blobs"],
+      "blurb": "Plaintext never leaves your device; cloud databases and blob buckets store authenticated ciphertext only."
+    },
+    {
+      "title": "Conflict-free offline sync",
+      "nodes": ["crdt_engine", "outbox_queue", "sync_relay", "cloud_pg"],
+      "blurb": "Offline edits buffer durably on disk and merge automatically via CRDTs when connectivity returns."
+    },
+    {
+      "title": "Bounded cloud cost & load",
+      "nodes": ["api_gateway", "attachment_signer", "compaction_worker", "audit_metrics", "s3_blobs"],
+      "blurb": "Direct S3 uploads keep binaries off sync servers, rate limits block spikes, and nightly compaction prunes history."
+    }
+  ],
+  "workflows": [
+    {
+      "title": "Type offline, sync on reconnect",
+      "steps": [
+        ["editor_ui", "You edit a note on an airplane with Wi-Fi turned off."],
+        ["crdt_engine", "CRDT engine converts your edits into deterministic operations."],
+        ["local_sqlite", "Operations commit locally in <5 ms; you can quit and reopen safely."],
+        ["e2ee_crypto", "Crypto layer encrypts the delta frame with your device key."],
+        ["outbox_queue", "Outbox holds the ciphertext frame safely until internet returns."],
+        ["api_gateway", "Back online, Gateway verifies your token and rate limit."],
+        ["sync_relay", "Relay assigns a sequence number, saves to Cloud Postgres, and pushes to your phone."]
+      ]
+    },
+    {
+      "title": "Attach & sync an encrypted PDF",
+      "steps": [
+        ["editor_ui", "You drop a 12 MB PDF onto a note."],
+        ["e2ee_crypto", "Client encrypts the PDF bytes locally before upload."],
+        ["api_gateway", "Requests an upload slot through authenticated API Gateway."],
+        ["attachment_signer", "Checks your storage quota and returns a 5-minute pre-signed URL."],
+        ["s3_blobs", "Client uploads the encrypted blob directly to object storage."],
+        ["sync_relay", "A tiny encrypted pointer delta syncs to your other devices."]
+      ]
+    },
+    {
+      "title": "Search notes privately with ⌘K",
+      "steps": [
+        ["cmd_search", "You press ⌘K and type two half-remembered words."],
+        ["local_fts", "Local SQLite FTS5 ranks matching notes in under 10 ms — zero network traffic."],
+        ["editor_ui", "Selected note opens immediately from Local SQLite."]
+      ]
+    }
+  ],
+  "loops": [
+    {
+      "code": "B1",
+      "kind": "B",
+      "title": "Outbox Backoff & Rate-Limit Brake",
+      "type": "Balancing Loop (Stability)",
+      "nodes": ["outbox_queue", "api_gateway", "sync_relay"],
+      "edges": [["outbox_queue", "api_gateway"], ["api_gateway", "sync_relay"]],
+      "plain": "When thousands of offline devices reconnect after an outage, Gateway rate limits and Outbox jittered backoff prevent a thundering-herd crash.",
+      "design": "Stock: Outbox queue depth & server connection pool. Delay: 1s–60s backoff window. Leverage point: HTTP 429 Retry-After headers paired with client jitter flatten reconnect spikes."
+    },
+    {
+      "code": "B2",
+      "kind": "B",
+      "title": "Log Compaction & Storage Ceiling",
+      "type": "Balancing Loop (Cost Control)",
+      "nodes": ["cloud_pg", "compaction_worker", "s3_blobs", "audit_metrics"],
+      "edges": [["compaction_worker", "cloud_pg"], ["compaction_worker", "s3_blobs"], ["attachment_signer", "audit_metrics"]],
+      "plain": "As edits and files accumulate over years, nightly compaction merges old deltas and quota checks prevent unbounded storage growth.",
+      "design": "Stock: Cloud Postgres delta count + S3 bytes. Delay: 24-hour compaction cycle. Leverage point: cursor-safe snapshot compaction bounds initial sync time."
+    },
+    {
+      "code": "R1",
+      "kind": "R",
+      "title": "Local Knowledge → Instant Recall Flywheel",
+      "type": "Reinforcing Loop (Utility)",
+      "nodes": ["editor_ui", "crdt_engine", "local_fts", "cmd_search"],
+      "edges": [["editor_ui", "crdt_engine"], ["crdt_engine", "local_fts"], ["cmd_search", "local_fts"]],
+      "plain": "Because every edit indexes locally in milliseconds, searching your notes stays fast and trustworthy—encouraging you to keep more thinking in one place.",
+      "design": "Stock: Local FTS5 index coverage. Delay: <10 ms synchronous trigger. Leverage point: keeping indexing on-device removes network latency from the feedback loop."
+    }
+  ],
+  "failures": [
+    {
+      "id": "cloud_outage",
+      "title": "Cloud Sync & Postgres Outage",
+      "down": ["api_gateway", "sync_relay", "cloud_pg"],
+      "guard": ["editor_ui", "cmd_search", "local_sqlite", "local_fts", "outbox_queue"],
+      "plain": "Cloud servers go completely down. Editing and ⌘K search stay 100% responsive on-device while encrypted deltas queue safely in the Outbox until recovery.",
+      "design": "Blast radius: cross-device live sync pauses; local read/write availability remains 100% due to local-first SQLite + persistent Outbox."
+    },
+    {
+      "id": "db_breach",
+      "title": "Cloud Database Leak",
+      "down": ["cloud_pg", "s3_blobs"],
+      "guard": ["e2ee_crypto", "settings_sync", "local_fts"],
+      "plain": "Even if an attacker dumps Cloud Postgres and S3 blobs, note contents and attachments remain encrypted with device-held keys they do not possess.",
+      "design": "Blast radius limited to account metadata and ciphertext frames; client-side AES-256-GCM envelope encryption keeps plaintext inside the device boundary."
+    },
+    {
+      "id": "lost_device",
+      "title": "Stolen Laptop / Revoked Session",
+      "down": ["editor_ui", "outbox_queue"],
+      "guard": ["settings_sync", "api_gateway", "oidc_provider", "email_api"],
+      "plain": "You revoke the lost device from Settings. API Gateway rejects its tokens immediately and blocks further sync or attachment access.",
+      "design": "Revocation list checked at Edge Policy Gate fails closed on next sync attempt; out-of-band email alerts flag suspicious logins."
+    }
+  ]
+}
