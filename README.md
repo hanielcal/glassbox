@@ -11,15 +11,16 @@ Most architecture diagrams fail one of two audiences: static boxes overwhelm non
 ## What a Glassbox System Atlas Includes
 
 - **Layered Visual Hierarchy:** Groups components inside explicit trust-boundary zones (e.g., on-device vs. cloud, client vs. backend vs. external services), numbered layers, and subtle Core Hub vs. component weight (`All` / `Core Hubs` zoom).
-- **Directional Click-Through Tracing:** Clicking any component dims unrelated layers, separates **Upstream inputs** (indigo) from **Downstream calls** (blue), draws protocol wire labels (with a native toggle), spotlights specific wires on hover, and builds a clickable navigation path.
+- **Model-Independent Explanatory Depth (v2 Hard Gates):** Every component explains **What it does**, **Why it matters**, **How it works step by step**, **Distinct Behaviors & Modes** (with trigger, mechanics, and per-behavior tech), and **Powered by** (concrete libraries, APIs, and protocols + the exact role each plays). `scripts/validate_map.py` deterministically blocks abstract one-line summaries so quality never depends on which AI model runs the skill.
+- **Directional Click-Through Tracing:** Clicking any component dims unrelated layers, separates **Upstream inputs** (indigo) from **Downstream calls** (blue), draws protocol wire labels (with a native Apple toggle), spotlights specific wires on hover, and builds a clickable navigation path.
 - **Core Pillars:** The 4–6 non-negotiable architectural bets that define the product, highlighting the exact components built to deliver each promise.
-- **Workflows:** Step-by-step interactive walkthroughs (with Next/Back/Play and keyboard arrows) showing real user actions and background jobs flowing across layers.
+- **Workflows:** Step-by-step interactive walkthroughs (with Next/Back/Play and keyboard arrows) pairing plain narration with the exact technical call chain (`route -> check -> query`) at every step.
 - **Systems Lens (C4 + arc42 + Donella Meadows):**
   - **Trust Boundaries:** Separates safe internal components, enforced policy gates, and external/untrusted services.
   - **Stocks & Flows:** Distinguishes durable state accumulations (files, databases, caches, budgets) from active pipelines.
   - **Feedback Loops:** Maps Reinforcing (`R`) flywheels/spirals and Balancing (`B`) safety/cost/thermal thermostats.
   - **Failure Modes:** Interactive stress-tests showing blast radius (*Impacted*) alongside automatic *Safeguards & Fallbacks*.
-- **Dual-Audience Reading Levels (`Plain` · `Both` · `Technical`):** Plain everyday explanations up front; patterns, trade-offs (*Chose X over Y*), failure safeguards, and real source paths underneath—plus a built-in **Concept Guide** explaining every framework term in plain English.
+- **Dual-Audience Reading Levels (`Plain` · `Both` · `Technical`):** Plain walkthroughs up front; behaviors, Powered-by tech, patterns, trade-offs (*Chose X over Y*), failure safeguards, and real source paths/code underneath—plus a built-in **Concept Guide** explaining every framework term in plain English.
 - **Zero Dependencies & Offline-Ready:** Compiles to one self-contained `.html` file (no CDN, no server, light & dark themes) using pure Python 3 standard library scripts.
 
 ---

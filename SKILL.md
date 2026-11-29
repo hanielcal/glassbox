@@ -8,80 +8,85 @@ description: >-
   "map how this app/repo works", "visualize my system architecture", "help me
   plan the architecture and tech stack", or wants an interactive system-design
   diagram understandable by both non-technical readers and engineers (covering
-  layers, trust boundaries, core pillars, workflows, stocks & flows, feedback
-  loops, trade-offs, and failure modes). Do not use for quick inline Mermaid
-  snippets, single-class UML charts, or small single-function flowcharts.
+  layers, trust boundaries, core pillars, step-by-step mechanics, distinct
+  behaviors, underlying tech, workflows, stocks & flows, feedback loops,
+  trade-offs, and failure modes). Do not use for quick inline Mermaid snippets,
+  single-class UML charts, or small single-function flowcharts.
 license: MIT
 metadata:
   author: Haniel Cal
   homepage: https://hanielcal.com
   category: system-atlas
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
 # Glassbox — System Atlas Builder
 
-Turn any opaque software system—existing or planned—into a transparent **System Atlas**: a calm, self-contained HTML artifact that anyone can click through in plain English while giving engineers real architectural rigor (C4 hierarchy, arc42 trade-offs, trust boundaries, stocks & flows, feedback loops, and failure modes).
+Turn any opaque software system—existing or planned—into a transparent **System Atlas**: a calm, self-contained HTML artifact that explains **what each part does, why it matters, how it actually works step-by-step, what distinct behaviors it runs, and what concrete tech makes each behavior happen**.
 
-**Core engineering split:**
-- **High freedom (your job):** Investigate the real codebase or guide the user's architectural planning, apply genuine systems thinking, and author a complete, accurate `atlas.json`.
-- **Low freedom (deterministic scripts):** Never hand-write or fork the 900+ lines of HTML/CSS/SVG/JS from scratch. Always validate your JSON with [scripts/validate_map.py](./scripts/validate_map.py) and compile the final HTML with [scripts/build_map.py](./scripts/build_map.py).
+**Core engineering split (model-independent quality):**
+- **High freedom (your job):** Investigate the actual implementation (not just filenames) or run a concrete planning discovery, then author a rich, concrete `atlas.json`.
+- **Low freedom (deterministic guardrails):** Never hand-write the HTML template and never ship abstract one-line summaries. `scripts/validate_map.py` enforces **both** graph integrity **and** explanatory depth (minimum detail, step-by-step `how`, structured `uses`, per-behavior breakdowns on hubs, concrete trade-offs, and technical workflow steps). If validation fails, deepen your research and fix `atlas.json` until it passes cleanly.
 
 ---
 
 ## Stage 0 — Detect Mode First
 
-Decide which entry path fits the user's request before gathering details:
+Choose the entry path before gathering details:
 
 1. **Extract Mode (Existing System / Repo / Docs):**
-   - Trigger: The workspace contains source code, configs, or architecture docs, and the user wants to understand, document, or study how it works.
-   - Load [references/extract-mode.md](./references/extract-mode.md) and gather verified evidence from files before proposing nodes.
+   - Trigger: The workspace contains source code, configs, or architecture docs, and the user wants to understand, study, or document how it works.
+   - Load [references/extract-mode.md](./references/extract-mode.md) and **open real implementation files** (routes, stores, pipelines, schemas, auth middleware) before proposing nodes.
 2. **Plan Mode (Greenfield / Unbuilt Idea):**
    - Trigger: No codebase exists yet, or the user is designing a new product, rewrite, or major subsystem from scratch.
-   - Load [references/plan-mode.md](./references/plan-mode.md) and run a focused discovery interview (skipping anything the user already answered) before drafting the blueprint.
+   - Load [references/plan-mode.md](./references/plan-mode.md) and run an adaptive discovery interview (skipping anything already answered) before drafting the blueprint.
 3. **Hybrid / Update Mode (Evolving System):**
    - Trigger: A codebase exists *plus* a roadmap/plan, or an existing `atlas.json` needs updating.
    - Combine Extract Mode for `built` / `wip` components with Plan Mode for `planned` components—every node carries an honest status (`built`, `wip`, or `planned`).
 
-If the intent is genuinely ambiguous (e.g., an empty workspace with a vague prompt), ask one concise question clarifying whether we are **planning from scratch** or **mapping an existing repo/folder**.
+If intent is genuinely ambiguous, ask one concise question clarifying whether we are **planning from scratch** or **mapping an existing repo/folder**.
 
 ---
 
 ## Workflow (5 Steps)
 
-### Step 1 — Gather Deep Evidence or Planning Inputs
-- Follow [references/extract-mode.md](./references/extract-mode.md) (for repos/docs) or [references/plan-mode.md](./references/plan-mode.md) (for greenfield planning).
-- **Evidence rule:** In Extract Mode, never guess stack choices, protocols, or file paths—read actual manifests, entrypoints, schemas, security guards, and docs. If a planned feature is only in a doc/issue, mark it `planned`, never `built`.
-- **Completeness rule:** Gather enough substance to populate *every* layer cleanly: trust boundaries, durable state stores, key user/background workflows, real trade-offs, and realistic failure scenarios.
+### Step 1 — Gather Deep Behavioral Evidence (or Planning Decisions)
+- Follow [references/extract-mode.md](./references/extract-mode.md) or [references/plan-mode.md](./references/plan-mode.md).
+- **No-skimming rule (Extract Mode):** Never summarize a file from its name alone. Open key handlers, engines, schemas, and workers to trace **exact branches, inputs, outputs, libraries, tables, and failure paths**.
+- **Multi-behavior rule:** Whenever a component handles multiple modes, input types, or jobs (e.g., saving text vs. saving images vs. saving links; auth for readers vs. writers; local disk vs. R2 storage), capture **each distinct behavior separately** with its own trigger, step-by-step flow, and tech stack.
 
 ### Step 2 — Apply Systems Design & Systems Thinking
 - Load [references/systems-thinking.md](./references/systems-thinking.md).
-- Map the system across four complementary lenses so the atlas is structurally and dynamically honest:
-  1. **Layered Hierarchy & Trust Zones:** Top-to-bottom layers (`01` human touchpoints → orchestration → capabilities → persistent state → ingestion/background loops → external boundary). Mark the load-bearing **Core Hubs** (`hub: true`, typically 25–40% of nodes) so the `Core Hubs` zoom shows the C4 skeleton cleanly.
-  2. **Core Pillars (4–6):** The non-negotiable architectural bets that define the product, tied to the exact components that deliver them.
-  3. **Workflows (3–6):** Step-by-step end-to-end stories (5–9 steps each) showing real actions crossing layers.
+- Model the system across four complementary lenses:
+  1. **Layered Hierarchy & Trust Zones:** Top-to-bottom numbered layers (`01` human touchpoints → orchestration → capabilities → durable state → background pipelines → external boundary). Mark the load-bearing **Core Hubs** (`hub: true`, 25–40% of nodes).
+  2. **Core Pillars (4–6):** Non-negotiable architectural promises tied to the exact components delivering them (explain *how*, not 6-word slogans).
+  3. **Workflows (3–6):** Step-by-step end-to-end flows (4–9 steps each). Every step MUST include **both** concrete plain narration (`>=12` words) **and** the exact technical mechanism (`route -> check -> table/event`) executing at that step.
   4. **Systems Lens:**
-     - **Trust Boundaries** (`local` safe internal / `gate` enforced boundary checkpoint / `ext` external or untrusted).
-     - **Stocks & Flows** (`stock` persistent accumulation vs `flow` active pipeline/processor).
-     - **Feedback Loops (3–5):** Real Reinforcing (`R`) and Balancing (`B`) loops with stock, delay, and leverage points.
-     - **Failure Modes (3–5):** Concrete breakdown scenarios separating blast radius (`down`) from automatic safeguards/fallbacks (`guard`).
+     - **Trust Boundaries** (`local` safe internal / `gate` enforced checkpoint / `ext` external/untrusted).
+     - **Stocks & Flows** (`stock` persistent accumulation vs `flow` active pipeline/UI).
+     - **Feedback Loops (3–5):** Real Reinforcing (`R`) and Balancing (`B`) loops specifying stock, delay, and leverage point.
+     - **Failure Modes (3–5):** Concrete breakdown scenarios separating blast radius (`down`) from automatic safeguards (`guard`).
 
-### Step 3 — Author `atlas.json`
-- Load [references/schema.md](./references/schema.md) and write the canonical JSON file (e.g., `docs/system-atlas.json` or a path the user requests).
-- Write **every node** for two audiences without diluting either:
-  - **Plain (`what`, `why`, `tag`):** Zero-jargon everyday language—what it does and why a human cares.
-  - **Technical (`pattern`, `tradeoff`, `failure`, `tech`, optional `code` / `chips`):** Named system-design pattern, explicit *Chose X over Y* trade-off, failure behavior, and verified file paths or planned modules.
-- Map the system's domains cleanly onto the 7 built-in Apple-minimal tint slots (`neutral`, `blue`, `green`, `amber`, `violet`, `rose`, `external`). Never invent custom neon hex colors.
+### Step 3 — Author Concrete, Teaching-Grade `atlas.json`
+- Load [references/schema.md](./references/schema.md) and write the canonical JSON file (e.g., `docs/system-atlas.json`).
+- **Mandatory depth on every node** (enforced by `validate_map.py`):
+  - `what`: 2+ concrete plain-English paragraphs (`>=35` words total) explaining what it is and what happens inside it.
+  - `why`: Concrete human/engineering problem solved (`>=12` words; never a tautology).
+  - `how`: 2–6 ordered mechanical steps (`input -> processing -> output`) showing *how* it actually operates.
+  - `uses`: 2–6 `{ "name", "role" }` entries listing every real technology, library, API, protocol, or internal mechanism it relies on and *what job each performs*.
+  - `behaviors`: **Required on every Core Hub** (2–4 distinct behaviors, each with `title`, `trigger`, concrete `how`, and `tech[]`) and recommended on every multi-mode component.
+  - `pattern`, `tradeoff` (explicit contrast: *Chose X over Y because...*), `failure` (what breaks + what catches it), `tech` (verified file paths / planned modules), plus real `code` snippets (schemas, routes, payload shapes, trees) on at least 20% of nodes.
+- Map domains cleanly onto the 7 built-in Apple-minimal tint slots (`neutral`, `blue`, `green`, `amber`, `violet`, `rose`, `external`).
 
-### Step 4 — Validate Deterministically (Mandatory Gate)
-Run the validator script bundled with this skill (using the path to this skill directory):
+### Step 4 — Validate Deterministically (Mandatory Hard Gate)
+Run the bundled validator script:
 
 ```bash
 python3 <skill_dir>/scripts/validate_map.py <path/to/atlas.json>
 ```
 
-- Fix **all errors** (broken edge IDs, unplaced or duplicate nodes, missing plain/technical fields, invalid tint slots, empty workflows/loops/failures, missing Core Hubs) before compiling.
-- Review any warnings (e.g., isolated nodes with zero edges, too few hubs, missing feedback loops) and resolve them unless genuinely intentional.
+- Fix **all errors**—both structural (broken edges, unplaced nodes, empty subtitles) and explanatory depth (shallow `what`, missing `how`/`uses`/`behaviors`, vague trade-offs, short workflow steps, missing `code` snippets).
+- Resolve warnings (vague filler phrases like `"different paths"` or `"handles various"`, isolated nodes, too few loops/failures) before compiling.
 
 ### Step 5 — Compile & Verify the Standalone HTML
 Compile the validated JSON into a single zero-dependency offline HTML System Atlas:
@@ -90,16 +95,15 @@ Compile the validated JSON into a single zero-dependency offline HTML System Atl
 python3 <skill_dir>/scripts/build_map.py <path/to/atlas.json> -o <path/to/system-atlas.html>
 ```
 
-- Confirm the command exits `0` and reports node, edge, pillar, workflow, loop, and failure counts matching your JSON.
-- If the environment has browser preview or artifact rendering, open or surface the generated `.html` file so the user can immediately click through it.
-- Keep `atlas.json` alongside the HTML (or offer to save it) so future updates only require editing JSON and re-running `build_map.py`.
+- Confirm exit code `0` and verify reported counts match your JSON.
+- Surface or open the generated `.html` file so the user can explore it immediately, and keep `atlas.json` alongside it for easy updates.
 
 ---
 
 ## Stop Rules & Quality Guardrails
 
-1. **Never hand-author the HTML template.** Always use `scripts/build_map.py` with `templates/atlas-shell.html` so layout, Apple-minimal styling, dark/light themes, SVG wire routing, accessibility, and the Concept Guide stay bug-free and consistent.
-2. **Never fabricate architecture.** In Extract Mode, mark unverified or aspirational items `planned` or omit them; cite real file paths. In Plan Mode, explicitly label assumptions and trade-offs.
-3. **Never write vague filler.** Avoid empty phrases like *"handles logic"* or *"ensures scalability"*. Every `tradeoff` must name what was traded away (*"Chose X over Y because..."*), and every `failure` must state what actually happens when that part breaks.
-4. **Preserve the clean Apple aesthetic.** Do not modify `templates/atlas-shell.html` to add left-border stripes/bevels, neon glows, or external CDN links. Keep the `Made by HC` attribution intact per the MIT License.
-5. **Respect user stop points.** In Plan Mode, if major architectural decisions are still open (e.g., local-first vs. cloud SaaS, monolith vs. distributed), pause after the short discovery interview to align before generating the final atlas.
+1. **Never hand-author the HTML shell.** Always compile via `scripts/build_map.py` using `templates/atlas-shell.html`.
+2. **Never ship abstract filler.** A reader who clicks a card should immediately understand *how the component works step by step*, *what specific tech makes each behavior happen*, and *what breaks if it fails*. If a description could fit any generic app, rewrite it with concrete facts from the codebase or plan.
+3. **Never fabricate architecture.** In Extract Mode, verify every file path, table, route, and library in source code; mark unbuilt specs `planned`. In Plan Mode, state explicit assumptions and open forks clearly.
+4. **Preserve Apple-minimal design & attribution.** Do not add left-border bevels, neon accents, or external CDN links to `templates/atlas-shell.html`, and keep the `Made by HC` attribution intact per the MIT License.
+5. **Pause on major Plan Mode forks.** If foundational architecture choices are still open (e.g., local-first vs. hosted SaaS), align with the user after discovery before generating the final atlas.

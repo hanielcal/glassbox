@@ -1,32 +1,32 @@
-# Glassbox Canonical Schema (`atlas.json`)
+# Glassbox v2 Canonical Schema (`atlas.json`)
 
 ## Table of Contents
 1. [Top-Level Structure](#1-top-level-structure)
 2. [Meta & Overview Intro](#2-meta--overview-intro)
 3. [Families & Apple Tint Slots](#3-families--apple-tint-slots)
 4. [Trust Zones & Numbered Bands](#4-trust-zones--numbered-bands)
-5. [Nodes (Dual-Audience Spec)](#5-nodes-dual-audience-spec)
+5. [Nodes (What + Why + How + Uses + Behaviors + Tech)](#5-nodes-what--why--how--uses--behaviors--tech)
 6. [Edges (Directed Relationships)](#6-edges-directed-relationships)
-7. [Core Pillars & Workflows](#7-core-pillars--workflows)
+7. [Core Pillars & Rich 3-Part Workflows](#7-core-pillars--rich-3-part-workflows)
 8. [Systems Lens (Trust, Stocks, Loops, Failures)](#8-systems-lens-trust-stocks-loops-failures)
-9. [Writing Rubric (Plain vs. Technical)](#9-writing-rubric-plain-vs-technical)
+9. [Anti-Abstraction Writing Rubric (Bad vs. Good)](#9-anti-abstraction-writing-rubric-bad-vs-good)
 
 ---
 
 ## 1. Top-Level Structure
 
-Every Glassbox System Atlas is compiled from one UTF-8 JSON file with these top-level keys:
+Every Glassbox System Atlas compiles from one UTF-8 JSON file with these top-level keys:
 
 ```json
 {
-  "meta": { "...": "title, subtitle, footnote, status labels" },
-  "intro": { "...": "eyebrow, heading, ideas[], how[]" },
+  "meta": { "...": "title, subtitle, footnote, statusLabels" },
+  "intro": { "...": "eyebrow, heading, ideas[]" },
   "families": [ "...2 to 7 domain tint definitions..." ],
-  "zones": [ "...1 to 3 trust-boundary zones containing bands..." ],
-  "nodes": { "<node_id>": { "...component spec..." } },
-  "edges": [ ["from_id", "to_id", "Plain description", "Short protocol tag"] ],
+  "zones": [ "...1 to 3 trust-boundary zones with numbered bands..." ],
+  "nodes": { "<node_id>": { "...full component spec..." } },
+  "edges": [ ["from_id", "to_id", "Concrete description", "Short protocol tag"] ],
   "pillars": [ "...4 to 6 Core Pillars..." ],
-  "workflows": [ "...3 to 6 step-by-step Workflows..." ],
+  "workflows": [ "...3 to 6 Workflows with [node_id, plain_narration, tech_mechanism]..." ],
   "loops": [ "...2 to 6 Reinforcing/Balancing Feedback Loops..." ],
   "failures": [ "...2 to 6 Failure Mode scenarios..." ]
 }
@@ -38,8 +38,8 @@ Every Glassbox System Atlas is compiled from one UTF-8 JSON file with these top-
 
 ```json
 "meta": {
-  "title": "Acme Payments Architecture",
-  "subtitle": "How checkout requests move from the browser through idempotent ledgers to bank rails. Click any card to trace upstream inputs and downstream calls.",
+  "title": "Acme Payments",
+  "subtitle": "How checkout requests travel from the browser through idempotent ledgers to bank rails. Click any card to trace inputs, outputs, and behaviors.",
   "footnote": "Extracted from acme-payments on main (commit abc1234). Built = live in production; Partial = behind feature flag; Planned = RFC approved.",
   "statusLabels": {
     "built": "Built & working",
@@ -57,46 +57,35 @@ Every Glassbox System Atlas is compiled from one UTF-8 JSON file with these top-
     },
     {
       "lead": "2. Append-only ledger as source of truth.",
-      "body": "Balances are derived from immutable journal entries so finance audits reconcile to the cent."
+      "body": "Balances are derived from immutable journal entries so finance audits reconcile to the exact cent."
     }
   ]
 }
 ```
 
-- `meta.statusLabels` is optional (defaults to `Built & working`, `Partial / in progress`, `Planned`).
-- `intro.ideas` should contain 2–4 crisp, memorable core mental models of the system.
+- Avoid ending `meta.title` with `"— System Atlas"` if you don't want it in the heading; `build_map.py` handles page `<title>` cleanly without duplicating `"System Atlas"`.
 
 ---
 
 ## 3. Families & Apple Tint Slots
 
-Define 2 to 7 domain families matching **this specific project**. Each family chooses one of the 7 built-in Apple-minimal tint slots:
+Define 2 to 7 domain families matching **this specific project**, each using one of the 7 built-in Apple-minimal tint slots:
 
-| `tint` value | Visual Role | Best Used For |
+| `tint` | Visual Role | Best Used For |
 |---|---|---|
 | `neutral` | Crisp white / neutral dark surface | User interfaces, apps, surfaces, CLI touchpoints |
-| `blue` | Whisper ice-blue wash | Core logic, orchestration, API gateways, routing, brains |
+| `blue` | Whisper ice-blue wash | Core logic, orchestration, API routers, brains |
 | `green` | Whisper sage wash | Databases, filesystems, caches, state stocks, memory |
-| `amber` | Whisper warm sand wash | Ingestion, pipelines, queues, capture, workers, async jobs |
+| `amber` | Whisper warm sand wash | Ingestion, pipelines, queues, capture, async workers |
 | `violet` | Whisper iris wash | Agents, integrations, plugins, IPC bridges, ML/AI runtimes |
-| `rose` | Whisper blush wash | Security, auth, policy engines, billing, compliance gates |
-| `external` | Dashed muted stone surface | Third-party APIs, cloud vendors, browsers, outside world |
-
-```json
-"families": [
-  { "id": "ui", "label": "Surfaces", "tint": "neutral" },
-  { "id": "core", "label": "Core Engine", "tint": "blue" },
-  { "id": "data", "label": "Data & State", "tint": "green" },
-  { "id": "workers", "label": "Pipelines", "tint": "amber" },
-  { "id": "external", "label": "External APIs", "tint": "external" }
-]
-```
+| `rose` | Whisper blush wash | Security, auth, policy gates, billing, compliance |
+| `external` | Dashed muted stone surface | Third-party APIs, cloud vendors, outside world |
 
 ---
 
 ## 4. Trust Zones & Numbered Bands
 
-`zones` group layers inside clear architectural perimeters. A subtle dashed trust-boundary divider renders automatically between zones (customize the divider text with `barrierLabel` on the zone that follows it).
+Every zone and band MUST carry a meaningful non-empty `sub` explaining that perimeter or layer in plain words.
 
 ```json
 "zones": [
@@ -109,23 +98,23 @@ Define 2 to 7 domain families matching **this specific project**. Each family ch
       {
         "num": "01",
         "title": "Client Surfaces",
-        "sub": "Web, mobile & admin UI",
-        "cols": 4,
-        "nodes": ["web_app", "mobile_app", "admin_ui"]
+        "sub": "Where customers pay and staff inspect orders",
+        "cols": 3,
+        "nodes": ["checkout_ui", "merchant_dash", "admin_ui"]
       }
     ]
   },
   {
     "id": "third_party",
-    "barrierLabel": "Trust Boundary · Leaves Private Network (HTTPS / Webhooks)",
+    "barrierLabel": "Trust Boundary · Leaves Private Network (HTTPS / Signed Webhooks)",
     "title": "External Services · Third-Party Vendors",
-    "sub": "Outside our process & SLA control",
+    "sub": "Outside our process and SLA control",
     "external": true,
     "bands": [
       {
         "num": "05",
         "title": "External World",
-        "sub": "Payment rails, auth & email",
+        "sub": "Payment rails, auth, and transactional mail",
         "cols": 3,
         "nodes": ["stripe_api", "auth0", "resend"]
       }
@@ -134,152 +123,160 @@ Define 2 to 7 domain families matching **this specific project**. Each family ch
 ]
 ```
 
-- Every node ID in `nodes` must appear in **exactly one** band (no unplaced orphans, no duplicates).
-- `cols` should be `2`, `3`, or `4` (match the band's node count so rows look balanced).
+- Every node ID in `nodes` must appear in **exactly one** band (zero orphans, zero duplicates).
 
 ---
 
-## 5. Nodes (Dual-Audience Spec)
+## 5. Nodes (What + Why + How + Uses + Behaviors + Tech)
 
-Keys of `nodes` are short lowercase snake_case IDs (`[a-z0-9_-]+`).
+Keys of `nodes` are short lowercase snake_case IDs (`[a-z0-9][a-z0-9_-]*`).
 
 ```json
-"ledger_db": {
-  "name": "Ledger PostgreSQL",
-  "tag": "Append-only double-entry financial source of truth",
-  "fam": "data",
-  "role": "Primary Stock (SOT)",
+"save_endpoint": {
+  "name": "Save Intake API",
+  "tag": "Validates captures, stores media in R2, and saves owned items to Postgres",
+  "fam": "core",
+  "role": "Ingestion Boundary",
   "hub": true,
   "status": "built",
-  "tb": "local",
-  "sf": "stock",
+  "tb": "gate",
+  "sf": "flow",
   "what": [
-    "Stores every debit and credit as an immutable row rather than overwriting a balance number.",
-    "Enforces idempotency keys via a unique index so retried network requests never create duplicate charges."
+    "Acts as the single HTTP intake door for browser extension saves, mobile shares, and quick-capture forms. Every incoming quote, webpage link, or image lands here first so nothing writes straight to storage without an owner.",
+    "Validates who sent the request, normalizes messy webpage payloads into one clean item schema, routes raw images to object storage, and hands the saved record to the background enrichment pipeline."
   ],
-  "why": "Every cent is auditable and crash-safe even when mobile clients or payment webhooks retry.",
-  "pattern": "Append-Only Double-Entry Ledger with Unique Idempotency Keys",
-  "tradeoff": "Chose strict serializable PostgreSQL writes over NoSQL horizontal sharding to guarantee zero balance drift.",
-  "failure": "If primary fails, synchronous standby promotes automatically (<15s) while API returns retryable 503.",
-  "tech": "db/migrations/004_ledger.sql, src/ledger/writer.ts (PostgreSQL 16).",
-  "code": "UNIQUE (merchant_id, idempotency_key)",
-  "chips": ["post_entry", "get_balance", "reconcile_day"]
+  "why": "Without one validated intake door, every client would duplicate auth checks, write inconsistent schemas, and leave orphan media blobs whenever a save fails halfway.",
+  "how": [
+    "Receives an authenticated POST /api/extension/save request carrying capture kind, source URL, selection text, or binary attachment.",
+    "Verifies the session token via Supabase Auth and confirms the caller holds active write membership for the target vault.",
+    "Validates payload shape with Zod; if binary media is present, streams it to Cloudflare R2 and captures the content-addressed storage key.",
+    "Inserts the normalized item row into PostgreSQL inside one transaction and fires an async enrichment job without making the browser wait."
+  ],
+  "uses": [
+    { "name": "Next.js Route Handler", "role": "Handles HTTP POST intake, request parsing, and JSON status responses" },
+    { "name": "Supabase Auth + RLS", "role": "Resolves caller identity and enforces per-vault write membership" },
+    { "name": "Zod", "role": "Validates and normalizes capture payloads before any database write" },
+    { "name": "Cloudflare R2", "role": "Stores binary image/media uploads so Postgres stays fast and lean" }
+  ],
+  "behaviors": [
+    {
+      "title": "Saving a highlighted web passage",
+      "trigger": "User selects text on a webpage and clicks Save in the extension",
+      "how": "Validates quote text, page title, and source URL -> inserts an owned quote item in Postgres with its citation anchor -> returns 201 immediately.",
+      "tech": ["Next.js Route Handler", "Zod", "PostgreSQL"]
+    },
+    {
+      "title": "Saving an image or media cutout",
+      "trigger": "User clips an image or uploads binary media",
+      "how": "Checks file size and MIME type -> streams bytes to Cloudflare R2 under a unique object key -> commits the Postgres item row referencing that R2 key.",
+      "tech": ["Cloudflare R2", "S3 PutObject", "PostgreSQL"]
+    },
+    {
+      "title": "Saving a bookmark for enrichment",
+      "trigger": "User saves a raw URL (article, YouTube video, or social post)",
+      "how": "Persists the raw URL immediately so the user sees instant confirmation -> dispatches a background job to Capture Processing to fetch OpenGraph artwork and metadata.",
+      "tech": ["PostgreSQL", "Background Pipeline"]
+    }
+  ],
+  "pattern": "Authenticated Command Handler with Out-of-Band Enrichment",
+  "tradeoff": "Chose one unified intake route with typed payload branches over separate endpoints per media type to keep auth and rate limits in one place, accepting stricter request-size and timeout discipline.",
+  "failure": "Rejected or expired tokens return HTTP 401 before touching storage; if R2 upload succeeds but Postgres write fails, an orphan-cleanup pass reclaims unreferenced blobs.",
+  "tech": "src/app/api/extension/save/route.ts, src/lib/membership.server.ts, src/lib/r2.server.ts",
+  "code": "POST /api/extension/save\n{ kind: 'quote'|'image'|'link', vaultId, url, text?, mediaKey? }\n-> 201 { itemId, enrichmentQueued: true }",
+  "chips": ["POST /api/extension/save", "quote", "image", "link"]
 }
 ```
 
-Required fields on every node:
-- `name` (short card title, <= 34 chars preferred)
-- `tag` (1-line plain tagline visible on the card, <= 82 chars preferred)
-- `fam` (must match an `id` in `families`)
-- `role` (2–3 word architectural role shown in inspector, e.g. `Orchestrator`, `Primary Stock`, `Policy Gate`)
-- `hub` (`true` for the ~25–40% load-bearing Core Hubs; `false` for supporting components)
-- `status` (`"built"` | `"wip"` | `"planned"`)
-- `tb` (Trust Boundary class: `"local"` safe internal | `"gate"` enforced policy/auth checkpoint | `"ext"` external/untrusted)
-- `sf` (Systems Thinking class: `"stock"` persistent accumulation/store/budget | `"flow"` active process/UI/pipeline)
-- `what` (array of 1–3 concise plain-English paragraphs)
-- `why` (1–2 sentences explaining human/business/user value)
-- `pattern` (named system design pattern)
-- `tradeoff` (explicit *Chose X over Y because...*)
-- `failure` (what breaks here and what mitigates/catches it)
-- `tech` (verified file paths, runtime, libraries, or planned module paths)
+### Mandatory Node Fields & Hard Validator Gates
 
-Optional fields:
-- `code` (short monospace snippet, schema, directory tree, or priority rule)
-- `chips` (array of short monospace tags—e.g. tool names, endpoints, queue topics, or sub-services)
+| Field | Required | Minimum Quality Gate (enforced by `validate_map.py`) |
+|---|---|---|
+| `name`, `tag`, `fam`, `role`, `hub`, `status`, `tb`, `sf` | Yes | Valid IDs/enums; `tag` concrete & specific |
+| `what` | Yes | **2+ paragraphs** AND **>= 35 words** total (plain English, zero jargon) |
+| `why` | Yes | **>= 12 words** explaining real user/engineering consequence |
+| `how` | Yes | **2–6 ordered steps**, each **>= 7 words** (`input -> processing -> output`) |
+| `uses` | Yes | **2–6 `{ name, role }` items**, each `role` **>= 5 words** |
+| `behaviors` | Required on all **Core Hubs (`hub: true`)**; optional on leaf nodes | **2–4 distinct behaviors**; each needs `title`, `trigger` (>=4 words), `how` (>=12 words), and `tech` (non-empty list of strings) |
+| `pattern` | Yes | Named system-design pattern |
+| `tradeoff` | Yes | **>= 16 words** AND explicit contrast (*Chose X over Y / instead of / rather than / trading / at the cost of / but...*) |
+| `failure` | Yes | **>= 12 words** naming what fails *and* how the system contains or handles it |
+| `tech` | Yes | Verified file paths, packages, or planned module paths |
+| `code` | Optional per node; **required on >= 20% of nodes (min 2)** | Real schema, API payload, SQL constraint, directory tree, or priority rule |
+| `chips` | Optional | Short monospace sub-endpoints, tools, or event names |
 
 ---
 
 ## 6. Edges (Directed Relationships)
 
-Each edge is a 4-element tuple `[from_id, to_id, plain_description, short_protocol_tag]`:
+Each edge is a 4-element tuple `[from_id, to_id, concrete_description, short_protocol_tag]`:
 
 ```json
-["checkout_api", "ledger_db", "Writes idempotent debit/credit entries", "SQL TX"]
+["save_endpoint", "postgres_db", "Inserts normalized owned item rows inside a transaction", "SQL TX"]
 ```
 
-- **Direction matters!** `from_id -> to_id` represents the primary direction of invocation or data flow. Selecting `ledger_db` renders `checkout_api` as **Upstream (`← in`, indigo)**; selecting `checkout_api` renders `ledger_db` as **Downstream (`out →`, blue)**.
-- Keep `short_protocol_tag` compact (<= 16 chars, e.g., `HTTPS SSE`, `gRPC`, `SQLite <10ms`, `FSEvents`, `Kafka`, `Unix 0600`) because it appears directly on wire labels.
+- `from_id -> to_id` sets directional coloring (**Upstream `← in` indigo** vs **Downstream `out →` blue**).
+- Keep `short_protocol_tag` compact (<= 18 chars) because it renders directly on wire labels.
 
 ---
 
-## 7. Core Pillars & Workflows
+## 7. Core Pillars & Rich 3-Part Workflows
+
+### Core Pillars (`pillars`, 3–6 items)
+Each `blurb` must be **>= 18 words** explaining *both* the user promise *and* how the linked components concretely deliver it:
 
 ```json
-"pillars": [
-  {
-    "title": "Zero double charges",
-    "nodes": ["checkout_ui", "checkout_api", "ledger_db", "webhook_worker"],
-    "blurb": "Every retry—whether from flaky mobile networks or duplicate Stripe webhooks—hits the same unique key check."
-  }
-],
-"workflows": [
-  {
-    "title": "Customer pays for an order",
-    "steps": [
-      ["checkout_ui", "Customer taps Pay; browser generates a UUID idempotency key and submits checkout."],
-      ["checkout_api", "API validates the session, checks rate limits, and creates a pending ledger intent."],
-      ["stripe_api", "Gateway authorizes the card and returns a signed confirmation."],
-      ["ledger_db", "Immutable debit/credit entries commit atomically inside PostgreSQL."]
-    ]
-  }
-]
+{
+  "title": "Capture with full source context",
+  "nodes": ["web_ext", "save_endpoint", "postgres_db", "enrichment_pipeline"],
+  "blurb": "Every saved highlight, image, or link keeps its original URL, citation anchor, and local media copy so references stay traceable even if the source site changes or goes offline."
+}
 ```
 
-- `pillars`: 3–6 items, each referencing at least 2 valid node IDs.
-- `workflows`: 3–6 items, each with 3–10 `[node_id, narration]` steps.
+### Workflows (`workflows`, 3–6 items, 3–10 steps each)
+Every workflow step is a **3-element tuple**:
+`[node_id, plain_narration (>=12 words), technical_mechanism (>=5 words)]`
+
+```json
+{
+  "title": "Save a web passage from the browser",
+  "steps": [
+    [
+      "web_ext",
+      "You highlight a paragraph on an article and click Save in the extension popup, bundling the exact quote with the page title and URL.",
+      "content-script.ts reads window.getSelection() + location.href -> sends runtime message to popup"
+    ],
+    [
+      "save_endpoint",
+      "The intake API confirms your session belongs to an active vault member, validates the quote payload, and commits the owned record.",
+      "POST /api/extension/save -> verifyMembership() -> Zod parse -> INSERT INTO items"
+    ]
+  ]
+}
+```
+
+- In `Plain` reading level, readers see the concrete plain narration.
+- In `Both` and `Technical` reading levels, readers also see the **Under the hood (this step)** technical mechanism box!
 
 ---
 
 ## 8. Systems Lens (Trust, Stocks, Loops, Failures)
 
-Optional `lensNotes` lets you customize the summary callouts inside the **Trust Boundaries** and **Stocks & Flows** inspector panels for *this specific system*:
-
-```json
-"lensNotes": {
-  "trust": {
-    "local": "Services running inside our private VPC with zero public ingress.",
-    "gate": "Auth middleware, WAF, webhook HMAC verifier, and payment egress client.",
-    "ext": "Customer browsers, Stripe API, and external bank rails."
-  },
-  "stocks": {
-    "summary": "• Ledger PostgreSQL (immutable financial Source of Truth).\n• Redis Idempotency Cache (fast deduplication stock).\n• Dead-Letter Queue (unprocessed webhook events waiting for retry)."
-  }
-},
-"loops": [
-  {
-    "code": "B1",
-    "kind": "B",
-    "title": "Backpressure & Rate-Limit Brake",
-    "type": "Balancing Loop (Stability)",
-    "nodes": ["api_gateway", "redis_cache", "checkout_api"],
-    "edges": [["api_gateway", "redis_cache"], ["redis_cache", "checkout_api"]],
-    "plain": "When traffic spikes abnormally, token-bucket counters throttle excess requests before the database saturates.",
-    "design": "Stock: token bucket + DB connection pool. Delay: milliseconds. Leverage point: rejecting excess load at the edge protects healthy checkouts."
-  }
-],
-"failures": [
-  {
-    "id": "stripe_down",
-    "title": "Payment Provider Outage",
-    "down": ["stripe_api", "checkout_api"],
-    "guard": ["webhook_worker", "ledger_db", "checkout_ui"],
-    "plain": "Stripe stops responding. Pending intents time out cleanly without corrupting balances, and UI shows a clear retry state.",
-    "design": "Circuit breaker trips after 5 consecutive timeouts; pending intents never commit until signed webhook reconciliation succeeds."
-  }
-]
-```
-
-- `loops`: `kind` must be `"R"` (Reinforcing) or `"B"` (Balancing); `code` is `R1`, `R2`, `B1`, etc.
-- `failures`: `down` lists impacted/paused nodes; `guard` lists safeguards/fallbacks that contain blast radius or keep working.
+- `lensNotes.trust`: customized summary text for `local`, `gate`, and `ext` inside this system.
+- `lensNotes.stocks.summary`: bulleted summary of the system's primary persistent stocks.
+- `loops` (2–6 items): `kind` (`"R"` or `"B"`), `code` (`"R1"`, `"B1"`), `title`, `type`, `nodes[]`, `edges[]`, `plain` (**>= 16 words**), `design` (**>= 16 words**, explicitly naming **Stock**, **Delay**, and **Leverage point**).
+- `failures` (2–6 items): `id`, `title`, `down[]`, `guard[]`, `plain` (**>= 14 words**), `design` (**>= 14 words**).
 
 ---
 
-## 9. Writing Rubric (Plain vs. Technical)
+## 9. Anti-Abstraction Writing Rubric (Bad vs. Good)
 
-| Field | Good (Clear, Specific) | Bad (Vague AI Slop) |
+This contrast table shows the exact difference between an **unhelpful abstract summary** (rejected by Glassbox v2) and a **concrete teaching-grade explanation**:
+
+| Dimension | Bad (Abstract / Useless) | Good (Concrete / Teaching-Grade) |
 |---|---|---|
-| `tag` | `"Packs quote, notes & history inside exact model token budget"` | `"Handles context management and optimization"` |
-| `why` | `"Stops long books from crashing the chat and cites your own notes automatically."` | `"Improves user experience and system performance."` |
-| `tradeoff` | `"Chose SQLite FTS5 + vDSP over Qdrant/Pinecone to avoid background daemons on 16 GB laptops."` | `"Balances scalability and simplicity."` |
-| `failure` | `"If SQLite corrupts, delete it—Indexer rebuilds 100% from ~/Documents/Notes/."` | `"Handles errors gracefully with fallbacks."` |
-| `tech` | `"Model/MemoryDatabase.swift, Model/KnowledgeSearch.swift (SQLite FTS5 BM25)"` | `"Backend database module"` |
+| `what` | `"Different paths fetch source information, artwork or optional analysis."` (10 words) | `"Runs background enrichment right after a save lands so raw URLs turn into recognizable cards with titles, cover artwork, and optional AI summaries. Splits work by capture type: webpages go through safe-fetch OpenGraph parsing, videos extract thumbnails locally, and long articles can call Gemini for structured takeaways."` |
+| `why` | `"A save has a destination and an owner."` (8 words) | `"Without one validated intake door, every client would duplicate auth checks and leave unowned rows or orphan media files whenever a request drops halfway."` |
+| `how` | *(omitted)* | `["1. Pulls newly inserted item...", "2. Checks URL against SSRF blocklist...", "3. Extracts OpenGraph title + cover image...", "4. Writes enriched metadata back to Postgres..."]` |
+| `uses` | *(only bare path `src/lib/pipeline.server.ts`)* | `[{ name: "safe-fetch", role: "Blocks localhost/private IP SSRF while fetching public HTML" }, { name: "Gemini API", role: "Generates optional summaries and topic tags for saved essays" }]` |
+| `workflow step` | `["db", "Store the owned item."]` | `["db", "PostgreSQL writes the new item inside a transaction guarded by Row-Level Security so only your vault can read or edit it.", "INSERT INTO items (vault_id, owner_id, kind, url, body) -> RLS vault_member_write policy"]` |
+| `pillar blurb` | `"A saved passage retains its origin."` | `"Every highlight stores its exact quote text, source URL, and media snapshot in your vault so ideas stay traceable even if the original site disappears."` |

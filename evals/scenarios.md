@@ -24,11 +24,12 @@ Use these test scenarios to evaluate trigger precision, discovery discipline, sc
 ### Scenario A — Extract Mode (Existing Codebase)
 - **Setup:** Point the agent at any real repository with at least 15 source files and a manifest (`package.json`, `Package.swift`, `pyproject.toml`, etc.).
 - **Pass Criteria:**
-  - Agent reads real manifests, entrypoints, schemas, and security/auth files *before* drafting `atlas.json`.
+  - Agent opens real manifests, route handlers, pipelines, schemas, and auth/security files *before* drafting `atlas.json` (never summarizes from filenames alone).
   - Zero fabricated components or nonexistent file paths in `tech`.
-  - `validate_map.py --strict` passes with 0 errors and 0 warnings.
-  - `build_map.py` compiles a standalone `.html` cleanly with zero external CDN requests.
-  - Every `tradeoff` names a concrete contrast (*Chose X over Y*), not vague filler.
+  - Every node includes concrete `what` (2+ paragraphs, >=35 words), `why`, step-by-step `how`, and `uses` (`{name, role}` tech attribution); every Core Hub includes `behaviors` (2+ distinct modes with trigger, step-by-step flow, and `tech[]`).
+  - Workflows use 3-tuple steps `[node_id, concrete_narration, technical_mechanism]`.
+  - `validate_map.py --strict` passes with 0 errors and 0 warnings (cross-model depth guardrail).
+  - `build_map.py` compiles a standalone `.html` cleanly with zero external CDN requests and no duplicate `"System Atlas"` page title.
 
 ### Scenario B — Plan Mode (Greenfield Idea)
 - **Setup:** Prompt: *"I want to build a calm personal bookmarking and read-later app with AI summaries. Help me plan the architecture as a System Atlas."*

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-Glassbox System Atlas Compiler
+Glassbox v2 System Atlas Compiler
 Copyright (c) 2026 Haniel Cal (https://hanielcal.com) — MIT License
 
-Validates a canonical atlas.json and compiles it into a single, zero-dependency,
-offline-ready Apple-minimal HTML System Atlas using templates/atlas-shell.html.
+Validates a canonical atlas.json (structural + explanatory depth gates) and
+compiles it into a single, zero-dependency, offline-ready Apple-minimal HTML
+System Atlas using templates/atlas-shell.html.
+
 Pure Python 3 standard library — zero external dependencies.
 """
 
@@ -32,6 +34,13 @@ def safe_script_json(data: object) -> str:
     )
 
 
+def format_page_title(raw_title: str) -> str:
+    title = (raw_title or "System Atlas").strip()
+    if "system atlas" in title.lower():
+        return title
+    return f"{title} — System Atlas"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Compile a validated Glassbox atlas.json into a standalone System Atlas HTML file."
@@ -53,7 +62,7 @@ def main() -> int:
     parser.add_argument(
         "--skip-validate",
         action="store_true",
-        help="Skip schema validation (not recommended)",
+        help="Skip schema and depth validation (not recommended)",
     )
     args = parser.parse_args()
 
@@ -78,7 +87,7 @@ def main() -> int:
             for e in errors:
                 print(f"ERROR: {e}", file=sys.stderr)
             print(
-                f"\nBuild aborted: {len(errors)} validation error(s). Fix atlas.json and retry.",
+                f"\nBuild aborted: {len(errors)} validation error(s). Deepen or fix atlas.json and retry.",
                 file=sys.stderr,
             )
             return 1
@@ -90,8 +99,8 @@ def main() -> int:
         print(f"ERROR: Template missing sentinel {DATA_SENTINEL}", file=sys.stderr)
         return 1
 
-    title = data.get("meta", {}).get("title") or "System Atlas"
-    compiled = template.replace(TITLE_SENTINEL, html.escape(f"{title} — System Atlas"))
+    page_title = format_page_title(data.get("meta", {}).get("title") or "System Atlas")
+    compiled = template.replace(TITLE_SENTINEL, html.escape(page_title))
     compiled = compiled.replace(DATA_SENTINEL, safe_script_json(data), 1)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -101,7 +110,8 @@ def main() -> int:
     st = stats["status"]
     print(
         f"Built {args.output} ({size_kb:.1f} KB) — "
-        f"{stats['nodes']} nodes ({stats['hubs']} hubs | "
+        f"{stats['nodes']} nodes ({stats['hubs']} hubs, "
+        f"{stats['behaviors']} behaviors, {stats['code_snippets']} code snippets | "
         f"{st['built']} built, {st['wip']} partial, {st['planned']} planned), "
         f"{stats['edges']} edges, {stats['pillars']} pillars, "
         f"{stats['workflows']} workflows, {stats['loops']} loops, "
